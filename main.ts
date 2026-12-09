@@ -65,12 +65,26 @@ if (pageFiles.length === 0 || shots.length < 3) {
   process.stderr.write(`token radar: dashboard has ${pageFiles.length} files and screenshots has ${shots.length}; need a page and three images\n`);
   process.exit(1);
 }
+assertOfflinePage(join(out, 'dashboard'));
 
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, {
   text_max_bytes: 65_536,
   screenshots: { max: 4, max_bytes: 524_288 },
   dashboard: { max_files: 400, max_bytes: 4_194_304 },
 }));
+
+/** The page must render with no network: no URL may name an attribute, style or import. */
+function assertOfflinePage(directory: string): void {
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name);
+    if (!statSync(path).isFile()) continue;
+    if (/https?:\/\//.test(readFileSync(path, 'utf8'))) {
+      process.stderr.write(`token radar: ${name} names a network address; the dashboard must render offline\n`);
+      process.exit(1);
+    }
+  }
+}
+
 
 process.stdout.write(
   `radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} watchlisted, ` +
