@@ -59,6 +59,18 @@ function copyDirectory(from: string, to: string): string[] {
   return copied;
 }
 
+/** The page must render with no network: no URL may name an attribute, style or import. */
+function assertOfflinePage(directory: string): void {
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name);
+    if (!statSync(path).isFile()) continue;
+    if (/https?:\/\//.test(readFileSync(path, 'utf8'))) {
+      process.stderr.write(`token radar: ${name} names a network address; the dashboard must render offline\n`);
+      process.exit(1);
+    }
+  }
+}
+
 const pageFiles = copyDirectory(join(here, 'dashboard'), join(out, 'dashboard'));
 const shots = copyDirectory(join(here, 'screenshots'), join(out, 'screenshots'));
 if (pageFiles.length === 0 || shots.length < 3) {
@@ -73,21 +85,10 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, {
   dashboard: { max_files: 400, max_bytes: 4_194_304 },
 }));
 
-/** The page must render with no network: no URL may name an attribute, style or import. */
-function assertOfflinePage(directory: string): void {
-  for (const name of readdirSync(directory)) {
-    const path = join(directory, name);
-    if (!statSync(path).isFile()) continue;
-    if (/https?:\/\//.test(readFileSync(path, 'utf8'))) {
-      process.stderr.write(`token radar: ${name} names a network address; the dashboard must render offline\n`);
-      process.exit(1);
-    }
-  }
-}
-
-
 process.stdout.write(
   `radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} watchlisted, ` +
     `${radar.rows.length} ranked, ${radar.ledger.length} in the ledger\n` +
+    `radar: curve exponent ${String(radar.meta.size_b)}, ${String(radar.meta.bootstrap_samples)} bootstrap refits, ` +
+    `held-out odds AUC ${String(radar.meta.odds_auc)}\n` +
     `radar: wrote board.json, data.js, dashboard/ (${pageFiles.length}), screenshots/ (${shots.length}), dossier.json\n`,
 );
