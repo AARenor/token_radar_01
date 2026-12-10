@@ -7,6 +7,8 @@
 //
 // Nothing here names a protocol: the watchlist is covered by slug from the snapshot, the
 // candidate set, the value curve, the odds fit and every farm step are derived from its fields.
+// Revision: value terms are admitted by held-out gates, and the farm share is pro-rata
+// to the deposit rather than a fixed basis point of implied value.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -87,8 +89,8 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, {
 
 process.stdout.write(
   `radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} watchlisted, ` +
-    `${radar.rows.length} ranked, ${radar.ledger.length} in the ledger\n` +
-    `radar: curve exponent ${String(radar.meta.size_b)}, ${String(radar.meta.bootstrap_samples)} bootstrap refits, ` +
-    `held-out odds AUC ${String(radar.meta.odds_auc)}\n` +
+    `${radar.rows.length} ranked, ${radar.ledger.length} in the ledger, ${String(radar.meta.farm_now)} farm-now\n` +
+    `radar: value terms kept by held-out gates: ${String(radar.meta.value_active)}, ` +
+    `${String(radar.meta.bootstrap_samples)} bootstrap refits, odds AUC ${String(radar.meta.odds_auc)}\n` +
     `radar: wrote board.json, data.js, dashboard/ (${pageFiles.length}), screenshots/ (${shots.length}), dossier.json\n`,
 );
